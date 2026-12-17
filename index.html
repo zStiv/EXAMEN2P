@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de rutas logísticas</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <main>
+    <h1>Sistema de rutas logísticas</h1>
+
+    <section>
+      <h2>Registrar nodo</h2>
+      <form id="form-nodo" class="fila">
+        <input id="nombre" placeholder="Nombre del nodo" aria-label="Nombre del nodo" maxlength="12" required>
+        <button>Agregar</button>
+      </form>
+      <p id="mensaje-nodo" class="mensaje" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Registrar conexión</h2>
+      <form id="form-conexion">
+        <div class="columnas">
+          <label>Origen<select id="origen-conexion"></select></label>
+          <label>Destino<select id="destino-conexion"></select></label>
+        </div>
+        <button class="ancho">Registrar conexión</button>
+      </form>
+      <p id="mensaje-conexion" class="mensaje" role="status"></p>
+    </section>
+
+    <section>
+      <h2>Mapa de rutas</h2>
+      <div class="mapa"><svg id="grafo" viewBox="0 0 340 180" role="img" aria-label="Mapa de rutas"></svg></div>
+    </section>
+
+    <section>
+      <h2>Consultar ruta</h2>
+      <form id="form-ruta">
+        <div class="columnas">
+          <label>Origen<select id="origen-ruta"></select></label>
+          <label>Destino<select id="destino-ruta"></select></label>
+        </div>
+        <button class="ancho">Calcular ruta</button>
+      </form>
+      <div class="resultado" role="status">
+        <p id="ruta-directa"></p>
+        <p id="ruta-optima"></p>
+        <p id="ruta-intermedia" hidden></p>
+        <strong id="total"></strong>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 10px;
+  background: #f4f4f4;
+  color: #222;
+}
+
+main {
+  max-width: 550px;
+  margin: auto;
+  padding: 12px;
+  background: white;
+  border: 1px solid #ccc;
+}
+
+h1 {
+  font-size: 20px;
+  background: #16365c;
+  color: white;
+  padding: 12px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+}
+
+section {
+  padding: 14px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+section:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+
+.fila, .columnas {
+  display: flex;
+  gap: 8px;
+}
+
+.fila input, .columnas label {
+  flex: 1;
+  min-width: 0;
+}
+
+input, select, button {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 3px;
+}
+
+input, select {
+  width: 100%;
+  border: 1px solid #aaa;
+  background: white;
+}
+
+label {
+  font-size: 13px;
+}
+
+label select {
+  display: block;
+  margin-top: 4px;
+  font-size: 16px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: 0;
+  cursor: pointer;
+}
+
+.ancho {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.mapa {
+  overflow-x: auto;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.resultado {
+  background: #dcfce7;
+  color: #166534;
+  padding: 10px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.resultado p {
+  margin: 0 0 5px;
+  font-size: 14px;
+}
+
+.mensaje {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.mensaje:empty {
+  display: none;
+}
+
+.arista { stroke: #999; stroke-width: 2; }
+.activa { stroke: #16a34a; stroke-width: 3; }
+.peso { font-size: 11px; fill: #333; text-anchor: middle; paint-order: stroke; stroke: white; stroke-width: 3; }
+.nodo { fill: #dbeafe; stroke: #2563eb; }
+.nombre { font-size: 12px; fill: #16365c; text-anchor: middle; dominant-baseline: central; }
