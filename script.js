@@ -1,5 +1,13 @@
 // Arreglo de nodos y matriz de adyacencia.
 const nodos = ["A", "B", "C", "D", "E", "F"];
+// Disposición inicial del mapa; todos los nodos se pueden mover.
+const posicionesIniciales = [[30, 90], [105, 25], [105, 155], [230, 155], [230, 25], [310, 90]];
+const posiciones = posicionesIniciales.map(punto => punto.slice());
+let caminoActual = [];
+let nodoMovido = -1;
+let puntero = null;
+let desfaseX = 0;
+let desfaseY = 0;
 const I = Infinity;
 const matriz = [
   [0, 10, 20, I, I, I],
@@ -40,13 +48,15 @@ $("form-nodo").onsubmit = function (e) {
     return;
   }
 
+  const nuevo = nodos.length - 6;
   nodos.push(nombre);
+  posiciones.push([45 + (nuevo % 4) * 80, 215 + Math.floor(nuevo / 4) * 65]);
   for (const fila of matriz) fila.push(I);
   matriz.push(Array(nodos.length).fill(I));
   matriz[nodos.length - 1][nodos.length - 1] = 0;
 
   $("nombre").value = "";
-  $("mensaje-nodo").textContent = "Nodo registrado.";
+  $("mensaje-nodo").textContent = "Nodo registrado. Arrástrelo para moverlo.";
   actualizarSelects();
   calcularRuta();
 };
@@ -174,26 +184,18 @@ function figura(tipo, atributos, texto = "") {
   $("grafo").appendChild(elemento);
 }
 
-// Dibuja las conexiones y los nodos. El mapa crece al agregar puntos.
+// Dibuja el mapa sin cambiar las posiciones que ya existen.
 function dibujar(camino) {
+  caminoActual = camino;
   const svg = $("grafo");
   svg.replaceChildren();
 
-  let posiciones = [[30, 90], [105, 25], [105, 155], [230, 155], [230, 25], [310, 90]];
-  svg.setAttribute("viewBox", "0 0 340 180");
-  svg.style.minWidth = "";
-
-  if (nodos.length > 6) {
-    const radio = Math.max(110, nodos.length * 12);
-    const lado = radio * 2 + 70;
-    svg.setAttribute("viewBox", "0 0 " + lado + " " + lado);
-    if (lado > 340) svg.style.minWidth = lado + "px";
-    posiciones = [];
-    for (let i = 0; i < nodos.length; i++) {
-      const angulo = 2 * Math.PI * i / nodos.length;
-      posiciones.push([lado / 2 + radio * Math.cos(angulo), lado / 2 + radio * Math.sin(angulo)]);
-    }
-  }
+  const filasNuevas = Math.ceil((nodos.length - 6) / 4);
+  const ancho = 340 + (filasNuevas > 0 ? 80 * filasNuevas : 0);
+  const alto = 180 + filasNuevas * 65;
+  svg.setAttribute("viewBox", "0 0 " + ancho + " " + alto);
+  // El diagrama original mantiene su escala incluso cuando el mapa crece.
+  svg.style.width = (ancho / 340 * 100) + "%";
 
   const pesosIniciales = {
     "0-1": [59, 46], "0-2": [59, 134], "1-2": [92, 90],
@@ -215,7 +217,10 @@ function dibujar(camino) {
             (camino[k-1] === j && camino[k] === i)) activa = true;
       }
 
-      figura("line", {x1, y1, x2, y2, class: activa ? "arista activa" : "arista"});
+      const conexion = i + "-" + j;
+      // Zona transparente más ancha para seleccionar la línea con el dedo.
+      figura("line", {x1, y1, x2, y2, class: "zona-conexion", "data-conexion": conexion});
+      figura("line", {x1, y1, x2, y2, class: activa ? "arista activa" : "arista", "data-conexion": conexion});
     }
   }
 
@@ -224,19 +229,96 @@ function dibujar(camino) {
       if (matriz[i][j] === I) continue;
       const [x1, y1] = posiciones[i];
       const [x2, y2] = posiciones[j];
-      const punto = (nodos.length === 6 && pesosIniciales[i + "-" + j]) ||
-                    [(x1 + x2) / 2, (y1 + y2) / 2 - 6];
-      figura("text", {x: punto[0], y: punto[1], class: "peso"}, Number(matriz[i][j].toFixed(6)));
+      let x = (x1 + x2) / 2;
+      let y = (y1 + y2) / 2 - 6;
+      const pesoInicial = pesosIniciales[i + "-" + j];
+
+      // Mantiene la etiqueta original y la desplaza junto con su conexión.
+      if (pesoInicial) {
+        x += pesoInicial[0] - (posicionesIniciales[i][0] + posicionesIniciales[j][0]) / 2;
+        y += pesoInicial[1] - (posicionesIniciales[i][1] + posicionesIniciales[j][1]) / 2 + 6;
+      }
+
+      figura("text", {x, y, class: "peso", "data-conexion": i + "-" + j}, Number(matriz[i][j].toFixed(6)));
     }
   }
 
   for (let i = 0; i < nodos.length; i++) {
     const [x, y] = posiciones[i];
     const nombre = nodos[i].length > 4 ? nodos[i].slice(0, 3) + "…" : nodos[i];
-    figura("circle", {cx: x, cy: y, r: 14, class: "nodo"});
-    figura("text", {x, y, class: "nombre"}, nombre);
+    figura("circle", {cx: x, cy: y, r: 14, class: "nodo movible", "data-nodo": i});
+    figura("text", {x, y, class: "nombre movible", "data-nodo": i}, nombre);
   }
 }
+
+// Arrastrar cualquier nodo con mouse o pantalla táctil.
+const mapa = $("grafo");
+
+// Un clic en la línea permite eliminar esa conexión.
+mapa.addEventListener("click", function (e) {
+  const conexion = e.target.getAttribute("data-conexion");
+  if (conexion === null || puntero !== null) return;
+
+  const [a, b] = conexion.split("-").map(Number);
+  if (matriz[a][b] === I) return;
+  if (!confirm("¿Eliminar la conexión entre " + nodos[a] + " y " + nodos[b] + "?")) return;
+
+  matriz[a][b] = I;
+  matriz[b][a] = I;
+  $("mensaje-conexion").textContent = "Conexión eliminada.";
+  calcularRuta();
+});
+
+function coordenadas(e) {
+  const punto = mapa.createSVGPoint();
+  punto.x = e.clientX;
+  punto.y = e.clientY;
+  return punto.matrixTransform(mapa.getScreenCTM().inverse());
+}
+
+mapa.addEventListener("pointerdown", function (e) {
+  if (puntero !== null || (e.pointerType === "mouse" && e.button !== 0)) return;
+  const dato = e.target.getAttribute("data-nodo");
+  if (dato === null) return;
+
+  nodoMovido = Number(dato);
+  puntero = e.pointerId;
+  const punto = coordenadas(e);
+  desfaseX = posiciones[nodoMovido][0] - punto.x;
+  desfaseY = posiciones[nodoMovido][1] - punto.y;
+  e.preventDefault();
+  mapa.setPointerCapture(puntero);
+});
+
+mapa.addEventListener("pointermove", function (e) {
+  if (nodoMovido === -1 || e.pointerId !== puntero) return;
+  e.preventDefault();
+
+  // Permite desplazar el mapa horizontalmente al arrastrar cerca del borde.
+  const contenedor = mapa.parentElement;
+  const limites = contenedor.getBoundingClientRect();
+  if (e.clientX > limites.right - 18) contenedor.scrollLeft += 12;
+  if (e.clientX < limites.left + 18) contenedor.scrollLeft -= 12;
+
+  const punto = coordenadas(e);
+  const vista = mapa.viewBox.baseVal;
+  const x = Math.max(15, Math.min(vista.width - 15, punto.x + desfaseX));
+  const y = Math.max(15, Math.min(vista.height - 15, punto.y + desfaseY));
+  posiciones[nodoMovido] = [x, y];
+  dibujar(caminoActual);
+});
+
+function soltarNodo(e) {
+  if (e.pointerId !== puntero) return;
+  const id = puntero;
+  nodoMovido = -1;
+  puntero = null;
+  if (mapa.hasPointerCapture(id)) mapa.releasePointerCapture(id);
+}
+
+mapa.addEventListener("pointerup", soltarNodo);
+mapa.addEventListener("pointercancel", soltarNodo);
+mapa.addEventListener("lostpointercapture", soltarNodo);
 
 actualizarSelects();
 $("destino-conexion").value = "1";

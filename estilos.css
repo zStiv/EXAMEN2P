@@ -123,3 +123,22 @@ svg {
 .peso { font-size: 11px; fill: #333; text-anchor: middle; paint-order: stroke; stroke: white; stroke-width: 3; }
 .nodo { fill: #dbeafe; stroke: #2563eb; }
 .nombre { font-size: 12px; fill: #16365c; text-anchor: middle; dominant-baseline: central; }
+
+.movible {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.movible:active {
+  cursor: grabbing;
+}
+
+/* Área de selección invisible, sin cambiar la apariencia del mapa. */
+.zona-conexion {
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+}
+.zona-conexion, .arista, .peso {
+  cursor: pointer;
+}
